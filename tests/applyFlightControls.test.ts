@@ -88,6 +88,50 @@ describe("applyFlightControls", () => {
     expect(setPropertyValue).not.toHaveBeenCalled();
   });
 
+  it("writes external pitch mode and normalized command only when declared, and validates [-1, 1]", () => {
+    const setPropertyValue = vi.fn();
+    const controls = { elevator: -0.2, aileron: 0, rudder: 0, throttle: 0.8,
+      pitchTrim: 0, rollTrim: 0, flaps: 0, brake: 0 };
+    const sdk = { setPropertyValue } as unknown as JSBSimSdk;
+
+    applyFlightControls(sdk, controls, 0, 1, undefined, undefined, undefined, undefined, 0.2, {
+      modeProperty: "fcs/pitch-law-mode",
+      commandProperty: "fcs/pitch-external-cmd-norm",
+      useExternalCommand: true,
+      commandNorm: -0.35,
+    });
+    expect(setPropertyValue).toHaveBeenCalledWith("fcs/pitch-law-mode", 1);
+    expect(setPropertyValue).toHaveBeenCalledWith("fcs/pitch-external-cmd-norm", -0.35);
+
+    setPropertyValue.mockClear();
+    applyFlightControls(sdk, controls, 0, 1, undefined, undefined, undefined, undefined, 0.2, {
+      modeProperty: "fcs/pitch-law-mode",
+      commandProperty: "fcs/pitch-external-cmd-norm",
+      useExternalCommand: false,
+      commandNorm: 0,
+    });
+    expect(setPropertyValue).toHaveBeenCalledWith("fcs/pitch-law-mode", 0);
+    expect(setPropertyValue).toHaveBeenCalledWith("fcs/pitch-external-cmd-norm", 0);
+
+    // Omitting externalPitch touches neither property (non-F-35B aircraft stay untouched).
+    setPropertyValue.mockClear();
+    applyFlightControls(sdk, controls, 0, -1);
+    expect(setPropertyValue).not.toHaveBeenCalledWith("fcs/pitch-law-mode", expect.anything());
+    expect(setPropertyValue).not.toHaveBeenCalledWith("fcs/pitch-external-cmd-norm", expect.anything());
+
+    // Out-of-range or non-finite command rejects before any write.
+    for (const commandNorm of [-1.01, 1.01, Number.NaN, Number.POSITIVE_INFINITY]) {
+      setPropertyValue.mockClear();
+      expect(() => applyFlightControls(sdk, controls, 0, 1, undefined, undefined, undefined, undefined, 0.2, {
+        modeProperty: "fcs/pitch-law-mode",
+        commandProperty: "fcs/pitch-external-cmd-norm",
+        useExternalCommand: true,
+        commandNorm,
+      })).toThrow(RangeError);
+      expect(setPropertyValue).not.toHaveBeenCalled();
+    }
+  });
+
   /** An SDK with batches: every single set and every batch write, in order, and each batch made. */
   function batchedSdk() {
     const log: unknown[][] = [];

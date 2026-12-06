@@ -92,7 +92,7 @@ export const CONTROLS_PARAMETERS_2 = [
   {
     id: "osfs.assist.autoTrim",
     label: "Auto pitch trim",
-    description: "Moves pitch trim to cancel the elevator force the pilot is holding.",
+    description: "Moves pitch trim to cancel the elevator force the pilot is holding. Waits while the F-35B's vertical-acceleration pitch law owns pitch trim.",
     unit: "none",
     kind: "boolean",
     default: true,
@@ -255,6 +255,22 @@ export const CONTROLS_PARAMETERS_3 = [
     home: main(FLIGHT_CONTROLS),
     appliesLive: true,
     source: "controls/src/applyFlightControls.ts",
+  },
+  {
+    id: "osfs.aircraft.pitchMode",
+    label: "Pitch law",
+    description: "F-35B conventional fly-by-wire: Vertical acceleration commands earth-relative vertical acceleration (centre holds 0 g vertical, pull accelerates upward, push accelerates downward) inside the body-normal G and AoA envelopes. Legacy uses the aircraft's original XML pitch law. Manual, autopilot and STOVL do not use it.",
+    unit: "none",
+    kind: "choice",
+    choices: [
+      { id: "vertical-accel", label: "Vertical acceleration" },
+      { id: "legacy", label: "Legacy" },
+    ],
+    default: "vertical-accel",
+    defaultReason: "Conventional F-35B default: earth-relative vertical acceleration with body-normal and AoA envelopes; Legacy remains selectable.",
+    home: main(FLIGHT_CONTROLS),
+    appliesLive: true,
+    source: "controls/src/f35bPitchController.ts",
   },
   {
     id: "osfs.aircraft.fullStickRollRate",

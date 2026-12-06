@@ -67,6 +67,12 @@ export function applyFlightControls(
   fullStickRollRate?: { property: string; degPerSec: number },
   /** osfs.aircraft.rollTrimRange: what full roll trim asks for, as a share of full stick. */
   rollTrimRange = 1,
+  externalPitch?: {
+    modeProperty: string;
+    commandProperty: string;
+    useExternalCommand: boolean;
+    commandNorm: number;
+  },
 ): void {
   if (stovl && (!Number.isFinite(stovl.commandNorm) || stovl.commandNorm < 0 || stovl.commandNorm > 1)) {
     throw new RangeError("STOVL conversion must be between 0 and 1.");
@@ -80,9 +86,19 @@ export function applyFlightControls(
   if (!Number.isFinite(rollTrimRange) || rollTrimRange <= 0 || rollTrimRange > 1) {
     throw new RangeError("Roll trim range must be above 0 and at most 1.");
   }
+  if (
+    externalPitch &&
+    (!Number.isFinite(externalPitch.commandNorm) || externalPitch.commandNorm < -1 || externalPitch.commandNorm > 1)
+  ) {
+    throw new RangeError("External pitch command must be between -1 and 1.");
+  }
   if (controlLaw) sdk.setPropertyValue(controlLaw.commandProperty, CONTROL_LAW_MODE_VALUES[controlLaw.mode]);
   if (automaticFlaps) sdk.setPropertyValue(automaticFlaps.commandProperty, Number(automaticFlaps.enabled));
   if (fullStickRollRate) sdk.setPropertyValue(fullStickRollRate.property, fullStickRollRate.degPerSec);
+  if (externalPitch) {
+    sdk.setPropertyValue(externalPitch.modeProperty, Number(externalPitch.useExternalCommand));
+    sdk.setPropertyValue(externalPitch.commandProperty, externalPitch.commandNorm);
+  }
   // In COMMAND_PATHS order, written with one batch.
   const values = commandValues;
   values[0] = controls.elevator;

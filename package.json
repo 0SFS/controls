@@ -26,6 +26,10 @@
       "source": "./src/chaseCameraInput.ts",
       "default": "./src/chaseCameraInput.ts"
     },
+    "./f35bPitchController": {
+      "source": "./src/f35bPitchController.ts",
+      "default": "./src/f35bPitchController.ts"
+    },
     "./flightCameraInput": {
       "source": "./src/flightCameraInput.ts",
       "default": "./src/flightCameraInput.ts"
